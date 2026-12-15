@@ -1,0 +1,136 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<?import javafx.scene.shape.*?>
+<?import persona4.vista.*?>
+<BorderPane xmlns:fx="http://javafx.com/fxml/1" fx:controller="persona4.controlador.ControladorPrincipal"
+            stylesheets="@estilos.css" styleClass="aplicacion">
+    <top>
+        <HBox alignment="CENTER_LEFT" spacing="12" styleClass="barra">
+            <StackPane styleClass="logotipo">
+                <Icono nombre="red" scaleX="1.24" scaleY="1.24"/>
+            </StackPane>
+            <VBox spacing="3" alignment="CENTER_LEFT">
+                <Label text="Optimizador logístico" styleClass="nombre"/>
+                <HBox alignment="CENTER_LEFT" spacing="7">
+                    <Circle fx:id="indicador" radius="3.5" fill="#94A3B8"/>
+                    <Label fx:id="estadoCarga" text="Sin datos" styleClass="secundario"/>
+                </HBox>
+            </VBox>
+            <Region HBox.hgrow="ALWAYS"/>
+            <ProgressIndicator fx:id="progreso" prefWidth="21" prefHeight="21" visible="false" managed="false"/>
+            <Button fx:id="archivoNodos" onAction="#seleccionarNodos" styleClass="archivo" accessibleText="Seleccionar CSV de nodos">
+                <graphic><Icono nombre="archivo"/></graphic>
+            </Button>
+            <Button fx:id="archivoAristas" onAction="#seleccionarAristas" styleClass="archivo" accessibleText="Seleccionar CSV de aristas">
+                <graphic><Icono nombre="archivo"/></graphic>
+            </Button>
+            <Button fx:id="botonCargar" text="Cargar datos" styleClass="principal" onAction="#cargar">
+                <graphic><Icono nombre="cargar"/></graphic>
+            </Button>
+        </HBox>
+    </top>
+    <center>
+        <SplitPane fx:id="divisor" orientation="VERTICAL" dividerPositions="0.63">
+            <HBox fx:id="superior" spacing="14" minHeight="275" styleClass="superior">
+                <ScrollPane fx:id="configuracion" fitToWidth="true" hbarPolicy="NEVER" minWidth="-Infinity" maxWidth="-Infinity" styleClass="panel, lateral">
+                    <VBox spacing="13" styleClass="contenido">
+                        <Label text="Configuración" styleClass="titulo">
+                            <graphic><Icono nombre="ajustes"/></graphic>
+                        </Label>
+                        <Separator/>
+                        <VBox spacing="6">
+                            <Label text="Algoritmo" styleClass="campo"/>
+                            <ComboBox fx:id="algoritmo" maxWidth="Infinity" accessibleText="Algoritmo"/>
+                            <Label fx:id="avisoAlgoritmo" styleClass="aviso" wrapText="true" visible="false" managed="false"/>
+                        </VBox>
+                        <VBox spacing="6">
+                            <Label text="Origen" styleClass="campo"><graphic><Circle radius="4" fill="#22C55E"/></graphic></Label>
+                            <ComboBox fx:id="origen" maxWidth="Infinity" promptText="Elegir nodo" accessibleText="Origen"/>
+                        </VBox>
+                        <VBox spacing="6">
+                            <Label text="Destino" styleClass="campo"><graphic><Circle radius="4" fill="#EF4444"/></graphic></Label>
+                            <ComboBox fx:id="destino" maxWidth="Infinity" promptText="Elegir nodo" accessibleText="Destino"/>
+                        </VBox>
+                        <VBox spacing="8" styleClass="acciones">
+                            <Button fx:id="botonEjecutar" text="Ejecutar" maxWidth="Infinity" styleClass="principal" onAction="#ejecutar">
+                                <graphic><Icono nombre="ejecutar"/></graphic>
+                            </Button>
+                            <Button fx:id="botonLimpiar" text="Limpiar resultados" maxWidth="Infinity" onAction="#limpiar">
+                                <graphic><Icono nombre="limpiar"/></graphic>
+                            </Button>
+                            <Button fx:id="botonReiniciar" text="Reiniciar vista" maxWidth="Infinity" onAction="#reiniciar">
+                                <graphic><Icono nombre="reiniciar"/></graphic>
+                            </Button>
+                        </VBox>
+                    </VBox>
+                </ScrollPane>
+                <VBox styleClass="panel" HBox.hgrow="ALWAYS" minWidth="315">
+                    <HBox alignment="CENTER_LEFT" spacing="10" styleClass="cabecera-grafo">
+                        <Label text="Red logística" styleClass="titulo" minWidth="-Infinity">
+                            <graphic><Icono nombre="red"/></graphic>
+                        </Label>
+                        <Label fx:id="detalleGrafo" styleClass="secundario" minWidth="0"/>
+                        <Region HBox.hgrow="ALWAYS"/>
+                        <HBox styleClass="zoom" alignment="CENTER" minWidth="-Infinity" maxHeight="32">
+                            <Button text="−" onAction="#alejar" accessibleText="Alejar"/>
+                            <Button fx:id="zoom" onAction="#reiniciar" accessibleText="Restablecer vista">
+                                <tooltip><Tooltip text="Restablecer posiciones y zoom"/></tooltip>
+                            </Button>
+                            <Button text="+" onAction="#acercar" accessibleText="Acercar"/>
+                        </HBox>
+                    </HBox>
+                    <StackPane fx:id="superficie" VBox.vgrow="ALWAYS" minHeight="100">
+                        <LienzoGrafo fx:id="lienzo" minWidth="0" minHeight="0"/>
+                        <Label fx:id="vacioGrafo" text="Selecciona los dos CSV y carga la red." styleClass="secundario" mouseTransparent="true"/>
+                    </StackPane>
+                    <FlowPane alignment="CENTER" hgap="15" vgap="5" styleClass="leyenda">
+                        <Label text="Origen"><graphic><Circle fill="#22C55E" radius="4"/></graphic></Label>
+                        <Label text="Destino"><graphic><Circle fill="#EF4444" radius="4"/></graphic></Label>
+                        <Label text="Activa"><graphic><Line endX="15" stroke="#60A5FA" strokeWidth="2"/></graphic></Label>
+                        <Label text="Inactiva"><graphic><Line endX="15" stroke="#94A3B8" strokeWidth="2" style="-fx-stroke-dash-array: 3 3;"/></graphic></Label>
+                        <Label text="BFS"><graphic><Line endX="15" stroke="#22C55E" strokeWidth="2.5"/></graphic></Label>
+                        <Label text="DFS"><graphic><Line endX="15" stroke="#F59E0B" strokeWidth="2.5"/></graphic></Label>
+                        <Label text="Kruskal y Prim"><graphic><Line endX="15" stroke="#A855F7" strokeWidth="2.5"/></graphic></Label>
+                    </FlowPane>
+                </VBox>
+                <VBox fx:id="panelResultados" minWidth="-Infinity" maxWidth="-Infinity" styleClass="panel">
+                    <HBox styleClass="cabecera-resultados" alignment="CENTER_LEFT">
+                        <Label text="Resultados" styleClass="titulo">
+                            <graphic><Icono nombre="resultados"/></graphic>
+                        </Label>
+                        <Region HBox.hgrow="ALWAYS"/>
+                        <Label fx:id="insignia" styleClass="insignia"/>
+                    </HBox>
+                    <Separator/>
+                    <ScrollPane fitToWidth="true" fitToHeight="true" VBox.vgrow="ALWAYS" hbarPolicy="NEVER">
+                        <PanelResultados fx:id="resultados"/>
+                    </ScrollPane>
+                </VBox>
+            </HBox>
+            <TabPane fx:id="pestanas" tabClosingPolicy="UNAVAILABLE" minHeight="138" styleClass="panel">
+                <Tab text="Matriz de adyacencia">
+                    <graphic><Icono nombre="matriz"/></graphic>
+                    <VBox>
+                        <TableView fx:id="matriz" VBox.vgrow="ALWAYS" minHeight="49"/>
+                        <Label text="El 0 puede indicar que no hay conexión activa o que el costo es cero. Consulta la lista para distinguirlos." styleClass="pie"/>
+                    </VBox>
+                </Tab>
+                <Tab text="Lista de adyacencia">
+                    <graphic><Icono nombre="lista"/></graphic>
+                    <TableView fx:id="lista"/>
+                </Tab>
+                <Tab text="Ejecución paso a paso">
+                    <graphic><Icono nombre="pasos"/></graphic>
+                    <TableView fx:id="historial"/>
+                </Tab>
+                <Tab text="Métricas de rendimiento">
+                    <graphic><Icono nombre="metricas"/></graphic>
+                    <ScrollPane fitToWidth="true" fitToHeight="true">
+                        <VBox fx:id="metricas" alignment="CENTER" spacing="14" styleClass="contenido"/>
+                    </ScrollPane>
+                </Tab>
+            </TabPane>
+        </SplitPane>
+    </center>
+</BorderPane>
