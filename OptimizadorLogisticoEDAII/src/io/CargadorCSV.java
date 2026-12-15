@@ -40,7 +40,16 @@ public class CargadorCSV {
                     continue;
                 }
 
-                Nodo nodo = new Nodo(partes[0], partes[1], partes[2]);
+                String id = partes[0].trim();
+                String nombre = partes[1].trim();
+                String tipo = partes[2].trim();
+
+                if (id.isEmpty()) {
+                    System.err.println("Nodo sin ID ignorado: " + linea);
+                    continue;
+                }
+
+                Nodo nodo = new Nodo(id, nombre, tipo);
                 grafo.agregarNodo(nodo);
             }
         }
@@ -71,9 +80,31 @@ public class CargadorCSV {
 
                 String origen = partes[0].trim();
                 String destino = partes[1].trim();
-                double costo = Double.parseDouble(partes[2].trim());
-                double capacidad = Double.parseDouble(partes[3].trim());
-                boolean activa = Boolean.parseBoolean(partes[4].trim());
+                String costoTexto = partes[2].trim();
+                String capacidadTexto = partes[3].trim();
+                String activaTexto = partes[4].trim();
+
+                if (origen.isEmpty() || destino.isEmpty()) {
+                    System.err.println("Arista con origen o destino vacío ignorada: " + linea);
+                    continue;
+                }
+
+                double costo;
+                double capacidad;
+                try {
+                    costo = Double.parseDouble(costoTexto);
+                    capacidad = Double.parseDouble(capacidadTexto);
+                } catch (NumberFormatException e) {
+                    System.err.println("Arista con costo o capacidad no numéricos ignorada: " + linea);
+                    continue;
+                }
+
+                if (!Double.isFinite(costo) || !Double.isFinite(capacidad) || costo < 0 || capacidad <= 0) {
+                    System.err.println("Arista con valores fuera de rango ignorada: " + linea);
+                    continue;
+                }
+
+                boolean activa = Boolean.parseBoolean(activaTexto);
 
                 Arista arista = new Arista(origen, destino, costo, capacidad, activa);
                 grafo.agregarArista(arista);
