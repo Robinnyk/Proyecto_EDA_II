@@ -124,4 +124,14 @@ public class Grafo {
             System.out.println();
         }
     }
+
+    public List<Arista> getVecinosActivos(String idNodo) {
+    List<Arista> activos = new ArrayList<>();
+        for (Arista arista : getVecinos(idNodo)) {
+            if (arista.isActiva()) {
+                activos.add(arista);
+            }
+        }
+        return activos;
+    }
 }
