@@ -1,0 +1,6 @@
+id_nodo,nombre,tipo
+B01,Bodega_Central_Norte,bodega
+C01,Centro_Sur,centro
+C02,Centro_Este,centro
+P01,Punto_Solanda,punto_entrega
+P02,Punto_Cumbaya,punto_entrega
