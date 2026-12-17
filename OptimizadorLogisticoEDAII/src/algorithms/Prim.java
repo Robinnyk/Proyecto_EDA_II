@@ -1,134 +1,85 @@
 package algorithms;
 
-import java.util.ArrayList;
-import java.util.HashSet;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
 import model.Arista;
 import model.Grafo;
 
+/** Prim mantiene la conexión más barata que llega a cada nodo pendiente. */
 public class Prim {
-
-    private static class AristaNoDirigida {
-        final String u;
-        final String v;
-        final Arista original;
-        final double costo;
-
-        AristaNoDirigida(String u, String v, Arista original) {
-            this.u = u;
-            this.v = v;
-            this.original = original;
-            this.costo = original.getCostoDistancia();
-        }
-    }
+    // Cada posición del arreglo de vecinos encabeza su propia lista enlazada.
+    private record Enlace(int vecino, Arista arista, Enlace siguiente) {}
 
     public ResultadoMST ejecutar(Grafo grafo) {
-        List<String> ordenIds = grafo.getOrdenIds();
-        String inicio = ordenIds.isEmpty() ? null : ordenIds.get(0);
-        return ejecutarDesde(grafo, inicio);
+        var ids = grafo.getOrdenIds();
+        return ejecutarDesde(grafo, ids.isEmpty() ? null : ids.get(0));
     }
 
     public ResultadoMST ejecutarDesde(Grafo grafo, String nodoInicio) {
-        List<String> ordenIds = grafo.getOrdenIds();
-        int n = ordenIds.size();
-        List<PasoAlgoritmo> pasos = new ArrayList<>();
-        List<Arista> seleccionadas = new ArrayList<>();
-        double costoTotal = 0.0;
-        int pasoNum = 1;
+        RegistroMST registro = new RegistroMST();
+        var ids = grafo.getOrdenIds();
+        int n = ids.size();
+        if (n == 0) return registro.terminar("Prim", 0);
+        int actual = grafo.getIndice(nodoInicio);
+        if (actual < 0) throw new IllegalArgumentException("El nodo inicial no existe en el grafo.");
 
-        if (n == 0) {
-            pasos.add(new PasoAlgoritmo(pasoNum, "SIN_NODOS", null, 0.0, "El grafo no contiene nodos."));
-            return new ResultadoMST("Prim", seleccionadas, 0.0, true, 0,
-                    "Grafo vacío.", pasos);
-        }
-
-        Map<String, List<AristaNoDirigida>> adyacenciaNoDirigida = new LinkedHashMap<>();
-        for (String id : ordenIds) {
-            adyacenciaNoDirigida.put(id, new ArrayList<>());
-        }
-
-        for (Arista arista : grafo.getTodasLasAristas()) {
-            if (!arista.isActiva()) {
-                continue;
-            }
-            String orig = arista.getOrigen();
-            String dest = arista.getDestino();
-            if (!adyacenciaNoDirigida.containsKey(orig) || !adyacenciaNoDirigida.containsKey(dest)) {
-                continue;
-            }
-            if (orig.equals(dest)) {
-                pasos.add(new PasoAlgoritmo(pasoNum++, "OMITIDA_LAZO", arista, costoTotal,
-                        "Auto-lazo ignorado para MST no dirigido."));
-                continue;
-            }
-            adyacenciaNoDirigida.get(orig).add(new AristaNoDirigida(orig, dest, arista));
-            adyacenciaNoDirigida.get(dest).add(new AristaNoDirigida(dest, orig, arista));
-        }
-
-        Set<String> visitados = new HashSet<>();
+        Enlace[] vecinos = construirVecinos(grafo, registro);
+        boolean[] visitado = new boolean[n];
+        Arista[] mejor = new Arista[n];
         int componentes = 0;
 
-        String actualInicio = (nodoInicio != null && adyacenciaNoDirigida.containsKey(nodoInicio))
-                ? nodoInicio
-                : ordenIds.get(0);
+        while (actual != -1) {
+            if (mejor[actual] == null) {
+                componentes++;
+                registro.paso("INICIO_COMPONENTE", null,
+                        "Comienza el grupo " + componentes + " en " + ids.get(actual) + ".");
+            } else {
+                registro.elegir(mejor[actual], "Se incorpora el nodo " + ids.get(actual) + ".");
+            }
+            visitado[actual] = true;
 
-        while (visitados.size() < n) {
-            if (visitados.contains(actualInicio)) {
-                actualInicio = null;
-                for (String candidato : ordenIds) {
-                    if (!visitados.contains(candidato)) {
-                        actualInicio = candidato;
-                        break;
-                    }
-                }
-                if (actualInicio == null) {
-                    break;
+            // Solo los vecinos del nodo nuevo pueden mejorar su conexión.
+            for (Enlace enlace = vecinos[actual]; enlace != null; enlace = enlace.siguiente) {
+                int v = enlace.vecino;
+                if (visitado[v]) continue;
+                Arista candidata = enlace.arista;
+                if (mejor[v] == null || candidata.getCostoDistancia() < mejor[v].getCostoDistancia()) {
+                    String detalle = mejor[v] == null
+                            ? "Primera conexión disponible para " + ids.get(v) + "."
+                            : "Mejora la conexión a " + ids.get(v) + " de "
+                                    + mejor[v].getCostoDistancia() + " a " + candidata.getCostoDistancia() + ".";
+                    mejor[v] = candidata;
+                    registro.paso("CANDIDATA", candidata, detalle);
                 }
             }
+            actual = siguienteNodo(visitado, mejor);
+        }
+        return registro.terminar("Prim", componentes);
+    }
 
-            componentes++;
-            visitados.add(actualInicio);
-            pasos.add(new PasoAlgoritmo(pasoNum++, "INICIO_COMPONENTE", null, costoTotal,
-                    "Inicia componente #" + componentes + " desde el nodo " + actualInicio + "."));
+    private static Enlace[] construirVecinos(Grafo grafo, RegistroMST registro) {
+        Enlace[] vecinos = new Enlace[grafo.getOrdenIds().size()];
+        for (Arista arista : grafo.getTodasLasAristas()) {
+            if (!registro.esCandidata(arista)) continue;
+            int u = grafo.getIndice(arista.getOrigen());
+            int v = grafo.getIndice(arista.getDestino());
+            // Ambos sentidos comparten la arista original. El grafo dirigido se conserva intacto.
+            vecinos[u] = new Enlace(v, arista, vecinos[u]);
+            vecinos[v] = new Enlace(u, arista, vecinos[v]);
+        }
+        return vecinos;
+    }
 
-            while (true) {
-                AristaNoDirigida mejorArista = null;
-                String siguienteNodo = null;
-
-                for (String desde : visitados) {
-                    for (AristaNoDirigida candidata : adyacenciaNoDirigida.get(desde)) {
-                        if (!visitados.contains(candidata.v)) {
-                            if (mejorArista == null || candidata.costo < mejorArista.costo) {
-                                mejorArista = candidata;
-                                siguienteNodo = candidata.v;
-                            }
-                        }
-                    }
-                }
-
-                if (mejorArista == null) {
-                    break;
-                }
-
-                visitados.add(siguienteNodo);
-                seleccionadas.add(mejorArista.original);
-                costoTotal += mejorArista.costo;
-                pasos.add(new PasoAlgoritmo(pasoNum++, "SELECCIONADA", mejorArista.original, costoTotal,
-                        "Conecta " + mejorArista.u + " con nuevo nodo " + siguienteNodo + "."));
+    private static int siguienteNodo(boolean[] visitado, Arista[] mejor) {
+        int primeroPendiente = -1;
+        int minimo = -1;
+        for (int i = 0; i < visitado.length; i++) {
+            if (visitado[i]) continue;
+            if (primeroPendiente == -1) primeroPendiente = i;
+            if (mejor[i] == null) continue;
+            if (minimo == -1 || mejor[i].getCostoDistancia() < mejor[minimo].getCostoDistancia()) {
+                minimo = i;
             }
         }
-
-        boolean conexo = (componentes <= 1);
-        String mensaje = conexo
-                ? "Grafo conexo: árbol de expansión mínima (MST) completo."
-                : "AVISO: El grafo es desconexo (" + componentes
-                        + " componentes). Se construyó un bosque de expansión mínima.";
-
-        pasos.add(new PasoAlgoritmo(pasoNum, "FIN", null, costoTotal, mensaje));
-
-        return new ResultadoMST("Prim", seleccionadas, costoTotal, conexo, componentes, mensaje, pasos);
+        // Sin conexión al árbol actual se empieza otra componente, incluso si es un nodo aislado.
+        return minimo == -1 ? primeroPendiente : minimo;
     }
 }

@@ -1,13 +1,20 @@
 package persona4.vista;
 
 import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.Comparator;
 import java.util.HashMap;
+import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import javafx.beans.property.ReadOnlyDoubleProperty;
 import javafx.beans.property.ReadOnlyDoubleWrapper;
+import javafx.geometry.BoundingBox;
+import javafx.geometry.Bounds;
 import javafx.geometry.Point2D;
 import javafx.scene.Cursor;
 import javafx.scene.Group;
@@ -24,11 +31,10 @@ public final class LienzoGrafo extends Region {
     private final Group contenido = new Group();
     private final Map<String, NodoVisual> nodos = new LinkedHashMap<>();
     private final List<AristaVisual> aristas = new ArrayList<>();
-    private final List<List<NodoVisual>> niveles = new ArrayList<>();
     private final Map<NodoVisual, Point2D> manuales = new HashMap<>();
     private final ReadOnlyDoubleWrapper zoom = new ReadOnlyDoubleWrapper(1);
     private Point2D agarre;
-    private boolean hayBucles;
+    private double margenBucles;
 
     public LienzoGrafo() {
         setMinSize(0, 0);
@@ -68,15 +74,16 @@ public final class LienzoGrafo extends Region {
         contenido.getChildren().clear();
         nodos.clear();
         aristas.clear();
-        niveles.clear();
-        hayBucles = false;
+        margenBucles = 0;
         if (grafo != null) {
-            for (Nodo nodo : grafo.getNodos().values()) {
+            // Solo ordenamos los elementos de la vista. La matriz conserva el orden del CSV.
+            List<Nodo> orden = grafo.getNodos().values().stream()
+                    .sorted(Comparator.comparingInt(LienzoGrafo::ordenTipo)).toList();
+            for (Nodo nodo : orden) {
                 NodoVisual visual = new NodoVisual(nodo);
                 habilitarArrastre(visual);
                 nodos.put(nodo.getId(), visual);
             }
-            agruparPorTipo(grafo);
             crearAristas(grafo.getTodasLasAristas());
             contenido.getChildren().addAll(aristas);
             contenido.getChildren().addAll(nodos.values());
@@ -101,6 +108,7 @@ public final class LienzoGrafo extends Region {
                 nodo.setLayoutX(p.getX());
                 nodo.setLayoutY(p.getY());
                 manuales.put(nodo, new Point2D(p.getX() / getWidth(), p.getY() / getHeight()));
+                requestLayout();
                 e.consume();
             }
         });
@@ -123,7 +131,9 @@ public final class LienzoGrafo extends Region {
         }
         grupos.forEach((par, grupo) -> {
             boolean bucle = par.primero().equals(par.segundo());
-            hayBucles |= bucle;
+            if (bucle) {
+                margenBucles = Math.max(margenBucles, 44 + 32 * (grupo.size() - 1));
+            }
             Map<String, Integer> activasPorOrigen = new HashMap<>();
             for (Arista a : grupo) {
                 if (a.isActiva()) {
@@ -143,20 +153,13 @@ public final class LienzoGrafo extends Region {
         });
     }
 
-    private void agruparPorTipo(Grafo grafo) {
-        int clasificados = 0;
-        for (String tipo : List.of("bodega", "centro", "punto_entrega")) {
-            List<NodoVisual> nivel = grafo.getNodos().values().stream()
-                    .filter(n -> tipo.equalsIgnoreCase(n.getTipo()))
-                    .map(n -> nodos.get(n.getId())).toList();
-            if (!nivel.isEmpty()) {
-                niveles.add(nivel);
-                clasificados += nivel.size();
-            }
-        }
-        if (clasificados != nodos.size() || niveles.size() < 2) {
-            niveles.clear();
-        }
+    private static int ordenTipo(Nodo nodo) {
+        return switch (nodo.getTipo().toLowerCase(Locale.ROOT)) {
+            case "bodega" -> 0;
+            case "centro" -> 1;
+            case "punto_entrega" -> 2;
+            default -> 3;
+        };
     }
 
     @Override
@@ -166,38 +169,24 @@ public final class LienzoGrafo extends Region {
         if (ancho <= 0 || alto <= 0 || nodos.isEmpty()) {
             return;
         }
-        boolean horizontal = ancho >= alto;
-        double eje = Math.max(ancho, alto);
-        double transversal = Math.min(ancho, alto);
-        // Si la red no usa los tipos logísticos conocidos, se distribuye en una cuadrícula.
-        if (niveles.isEmpty() || niveles.stream().anyMatch(n -> n.size() > Math.max(3, transversal / 80))) {
-            int columnas = Math.min(nodos.size(), (int) Math.ceil(Math.sqrt(nodos.size() * ancho / alto)));
-            int filas = (int) Math.ceil((double) nodos.size() / columnas);
-            int i = 0;
-            for (NodoVisual nodo : nodos.values()) {
-                int cantidad = Math.min(columnas, nodos.size() - (i / columnas) * columnas);
-                ubicar(nodo, posicion(i % columnas, cantidad, ancho), posicion(i / columnas, filas, alto));
-                i++;
-            }
-            return;
+        double superior = Math.min(margenBucles, alto / 3);
+        double radio = Math.max(0, Math.min(ancho, alto - superior) / 2 - 39);
+        if (nodos.size() == 1) radio = 0;
+        double paso = 2 * Math.PI / nodos.size();
+        List<Bounds> ocupados = new ArrayList<>();
+        int i = 0;
+        // Desde la izquierda, alternar ambos sentidos separa las dos ramas de la red de ejemplo.
+        for (NodoVisual nodo : nodos.values()) {
+            int posicion = i % 2 == 0 ? -i / 2 : (i + 1) / 2;
+            double angulo = Math.PI + posicion * paso;
+            ubicar(nodo, ancho / 2 + radio * Math.cos(angulo),
+                    (alto + superior) / 2 + radio * Math.sin(angulo));
+            ocupados.add(new BoundingBox(nodo.getLayoutX() - 32, nodo.getLayoutY() - 32, 64, 64));
+            i++;
         }
-        for (int i = 0; i < niveles.size(); i++) {
-            List<NodoVisual> nivel = niveles.get(i);
-            double principal = posicion(i, niveles.size(), eje);
-            for (int j = 0; j < nivel.size(); j++) {
-                double secundaria = posicion(j, nivel.size(), transversal);
-                ubicar(nivel.get(j), horizontal ? principal : secundaria, horizontal ? secundaria : principal);
-            }
+        for (AristaVisual arista : aristas) {
+            arista.ubicarEtiqueta(ocupados);
         }
-    }
-
-    private double posicion(int indice, int cantidad, double longitud) {
-        if (cantidad == 1) {
-            return longitud / 2;
-        }
-        double margen = Math.max(hayBucles ? 84 : 48, longitud * (cantidad == 2 ? 0.21 : 0.13));
-        margen = Math.min(margen, longitud / 4);
-        return margen + indice * (longitud - 2 * margen) / (cantidad - 1);
     }
 
     private void ubicar(NodoVisual nodo, double x, double y) {
@@ -211,6 +200,19 @@ public final class LienzoGrafo extends Region {
         nodos.forEach((id, nodo) -> nodo.destacar(id.equals(origen), id.equals(destino),
                 visitados.contains(id) ? color : null));
         aristas.forEach(arista -> arista.resaltar(padres, color));
+    }
+
+    /** Los resultados del equipo devuelven las aristas originales, incluso entre nodos paralelos. */
+    public void resaltarBosque(Collection<Arista> seleccionadas, Arista evaluada) {
+        Set<Arista> referencias = Collections.newSetFromMap(new IdentityHashMap<>());
+        referencias.addAll(seleccionadas);
+        nodos.values().forEach(nodo -> nodo.destacar(false, false, null));
+        aristas.forEach(arista -> arista.resaltarBosque(referencias, evaluada));
+    }
+
+    /** El anillo del paso actual es independiente de los colores del origen y del destino. */
+    public void marcarActual(String id) {
+        nodos.forEach((codigo, nodo) -> nodo.marcarActual(codigo.equals(id)));
     }
 
     public void limpiarResaltado() {

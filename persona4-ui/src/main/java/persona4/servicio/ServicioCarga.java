@@ -32,8 +32,9 @@ public final class ServicioCarga {
                 String encabezado = linea.trim().replace("\uFEFF", "").replace(" ", "")
                         .toLowerCase(Locale.ROOT);
                 if (encabezado.startsWith(prefijo)) {
-                    throw new IllegalArgumentException("Revisa la selección. " + archivo.getFileName()
-                            + " tiene el encabezado de un archivo de " + otroTipo + ".");
+                    String campo = otroTipo.equals("aristas") ? "Aristas" : "Nodos";
+                    throw new IllegalArgumentException("Selecciona " + archivo.getFileName()
+                            + " en el botón «" + campo + "». Usa el primer botón para nodos y el segundo para aristas.");
                 }
                 break;
             }

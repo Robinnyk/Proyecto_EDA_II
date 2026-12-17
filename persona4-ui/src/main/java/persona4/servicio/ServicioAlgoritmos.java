@@ -13,16 +13,20 @@ public final class ServicioAlgoritmos {
     private final ValidadorEntradas validador = new ValidadorEntradas();
 
     public ServicioAlgoritmos() {
-        // La interfaz base también se puede compilar sin las fuentes de la Persona 2.
+        registrar("AdaptadorRecorridos", Algoritmo.BFS, Algoritmo.DFS);
+        registrar("AdaptadorExpansion", Algoritmo.KRUSKAL, Algoritmo.PRIM);
+    }
+
+    /** Los adaptadores opcionales solo se compilan en los perfiles que tienen sus fuentes. */
+    private void registrar(String clase, Algoritmo... algoritmos) {
         try {
-            AdaptadorResultados recorridos = Class.forName("persona4.adaptador.AdaptadorRecorridos")
+            AdaptadorResultados adaptador = Class.forName("persona4.adaptador." + clase)
                     .asSubclass(AdaptadorResultados.class).getConstructor().newInstance();
-            adaptadores.put(Algoritmo.BFS, recorridos);
-            adaptadores.put(Algoritmo.DFS, recorridos);
+            for (Algoritmo algoritmo : algoritmos) adaptadores.put(algoritmo, adaptador);
         } catch (ClassNotFoundException ausente) {
-            // Sin el adaptador opcional, ambos recorridos permanecen deshabilitados.
+            // Las opciones ausentes se muestran deshabilitadas en el visor base.
         } catch (ReflectiveOperationException error) {
-            throw new IllegalStateException("No se pudo iniciar el adaptador de recorridos.", error);
+            throw new IllegalStateException("No se pudo iniciar " + clase + ".", error);
         }
     }
 

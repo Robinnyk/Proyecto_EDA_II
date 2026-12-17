@@ -1,6 +1,10 @@
 package persona4.vista;
 
+import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import javafx.geometry.BoundingBox;
+import javafx.geometry.Bounds;
 import javafx.geometry.Point2D;
 import javafx.geometry.VPos;
 import javafx.scene.Group;
@@ -18,8 +22,9 @@ import model.Arista;
 
 /** Conexión dirigida con una etiqueta de costo. Su geometría solo depende de la vista. */
 final class AristaVisual extends Group {
-    private static final Color ACTIVA = Color.web("#60A5FA");
-    private static final Color INACTIVA = Color.web("#64748B");
+    private static final Color ACTIVA = Color.web("#64748B");
+    private static final Color INACTIVA = Color.web("#94A3B8");
+    private static final Color EXPANSION = Color.web("#A855F7");
     private static final Color FONDO = Color.web("#0F172A");
 
     private final Arista arista;
@@ -32,6 +37,7 @@ final class AristaVisual extends Group {
     private final Rectangle fondo = new Rectangle();
     private final Text costo = new Text();
     private final Group etiqueta = new Group(fondo, costo);
+    private Point2D centro;
 
     AristaVisual(Arista arista, NodoVisual origen, NodoVisual destino,
                  double carril, boolean unicaActiva) {
@@ -82,13 +88,22 @@ final class AristaVisual extends Group {
     }
 
     void resaltar(Map<String, String> padres, Color recorrido) {
+        punta.setVisible(true);
         // Si hay dos aristas activas en la misma dirección, el par de IDs no las distingue.
         boolean marcada = recorrido != null && unicaActiva
                 && arista.getOrigen().equals(padres.get(arista.getDestino()));
-        Color color = arista.isActiva() ? ACTIVA : INACTIVA;
-        if (marcada) {
-            color = recorrido;
-        }
+        pintar(marcada ? recorrido : null);
+    }
+
+    void resaltarBosque(Set<Arista> seleccionadas, Arista evaluada) {
+        punta.setVisible(false);
+        pintar(seleccionadas.contains(arista) ? EXPANSION : null);
+        if (arista == evaluada) fondo.setStroke(Color.WHITE);
+    }
+
+    private void pintar(Color destacado) {
+        boolean marcada = destacado != null;
+        Color color = marcada ? destacado : arista.isActiva() ? ACTIVA : INACTIVA;
         linea.setStroke(color);
         linea.setStrokeWidth(marcada ? 3.3 : 1.9);
         punta.setFill(color);
@@ -135,8 +150,26 @@ final class AristaVisual extends Group {
         Point2D der = base.subtract(lado);
         punta.getPoints().setAll(fin.getX(), fin.getY(), izq.getX(), izq.getY(), der.getX(), der.getY());
         // Valor de la curva de Bézier a mitad del trazado.
-        Point2D medio = inicio.add(fin).add(c1.add(c2).multiply(3)).multiply(0.125);
-        etiqueta.setLayoutX(medio.getX());
-        etiqueta.setLayoutY(medio.getY());
+        centro = inicio.add(fin).add(c1.add(c2).multiply(3)).multiply(0.125);
+        etiqueta.setLayoutX(centro.getX());
+        etiqueta.setLayoutY(centro.getY());
+    }
+
+    /** Prueba posiciones próximas al centro sin tapar los nodos ni los costos ya situados. */
+    void ubicarEtiqueta(List<Bounds> ocupados) {
+        Point2D eje = new Point2D(linea.getEndX() - linea.getStartX(),
+                linea.getEndY() - linea.getStartY()).normalize();
+        Point2D normal = new Point2D(-eje.getY(), eje.getX());
+        double ancho = fondo.getWidth() + 6;
+        for (double offset : new double[]{0, 24, -24, 44, -44}) {
+            Point2D punto = centro.add(normal.multiply(offset));
+            Bounds zona = new BoundingBox(punto.getX() - ancho / 2, punto.getY() - 14, ancho, 28);
+            if (ocupados.stream().noneMatch(zona::intersects) || offset == -44) {
+                etiqueta.setLayoutX(punto.getX());
+                etiqueta.setLayoutY(punto.getY());
+                ocupados.add(zona);
+                return;
+            }
+        }
     }
 }

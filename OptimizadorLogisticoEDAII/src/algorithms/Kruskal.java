@@ -1,77 +1,60 @@
 package algorithms;
 
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
 import model.Arista;
 import model.Grafo;
 
+/** Kruskal procesa las conexiones activas de menor a mayor costo. */
 public class Kruskal {
 
     public ResultadoMST ejecutar(Grafo grafo) {
-        List<String> ordenIds = grafo.getOrdenIds();
-        int n = ordenIds.size();
-        List<PasoAlgoritmo> pasos = new ArrayList<>();
-        List<Arista> seleccionadas = new ArrayList<>();
-        double costoTotal = 0.0;
-        int pasoNum = 1;
-
-        if (n == 0) {
-            pasos.add(new PasoAlgoritmo(pasoNum, "SIN_NODOS", null, 0.0, "El grafo no contiene nodos."));
-            return new ResultadoMST("Kruskal", seleccionadas, 0.0, true, 0,
-                    "Grafo vacío.", pasos);
+        RegistroMST registro = new RegistroMST();
+        UnionFind grupos = new UnionFind(grafo.getOrdenIds().size());
+        var todas = grafo.getTodasLasAristas();
+        Arista[] candidatas = new Arista[todas.size()];
+        int cantidad = 0;
+        for (Arista arista : todas) {
+            if (registro.esCandidata(arista)) {
+                candidatas[cantidad++] = arista;
+            }
         }
 
-        Map<String, Integer> indicePorId = new LinkedHashMap<>();
-        for (int i = 0; i < n; i++) {
-            indicePorId.put(ordenIds.get(i), i);
-        }
-
-        List<Arista> candidatas = new ArrayList<>();
-        for (Arista arista : grafo.getTodasLasAristas()) {
-            if (!arista.isActiva()) {
-                continue;
-            }
-            if (!indicePorId.containsKey(arista.getOrigen()) || !indicePorId.containsKey(arista.getDestino())) {
-                continue;
-            }
-            if (arista.getOrigen().equals(arista.getDestino())) {
-                pasos.add(new PasoAlgoritmo(pasoNum++, "OMITIDA_LAZO", arista, costoTotal,
-                        "Auto-lazo ignorado para MST no dirigido."));
-                continue;
-            }
-            candidatas.add(arista);
-        }
-
-        candidatas.sort(Comparator.comparingDouble(Arista::getCostoDistancia));
-
-        UnionFind uf = new UnionFind(n);
-        for (Arista arista : candidatas) {
-            int u = indicePorId.get(arista.getOrigen());
-            int v = indicePorId.get(arista.getDestino());
-
-            if (uf.union(u, v)) {
-                seleccionadas.add(arista);
-                costoTotal += arista.getCostoDistancia();
-                pasos.add(new PasoAlgoritmo(pasoNum++, "SELECCIONADA", arista, costoTotal,
-                        "Une componentes distintas (" + arista.getOrigen() + " y " + arista.getDestino() + ")."));
+        ordenar(candidatas, new Arista[cantidad], 0, cantidad);
+        for (int i = 0; i < cantidad; i++) {
+            Arista arista = candidatas[i];
+            int u = grafo.getIndice(arista.getOrigen());
+            int v = grafo.getIndice(arista.getDestino());
+            // Una conexión entre dos nodos del mismo grupo cerraría un ciclo.
+            if (grupos.union(u, v)) {
+                registro.elegir(arista, grupos.getComponentes() == 1
+                        ? "Todos los nodos quedan conectados."
+                        : "Une dos grupos. Quedan " + grupos.getComponentes() + " componentes.");
             } else {
-                pasos.add(new PasoAlgoritmo(pasoNum++, "RECHAZADA_CICLO", arista, costoTotal,
-                        "Formaría ciclo entre " + arista.getOrigen() + " y " + arista.getDestino() + "."));
+                registro.paso("RECHAZADA_CICLO", arista, "Los nodos ya están conectados.");
             }
         }
+        return registro.terminar("Kruskal", grupos.getComponentes());
+    }
 
-        int componentes = uf.getComponentes();
-        boolean conexo = (componentes <= 1);
-        String mensaje = conexo
-                ? "Grafo conexo: árbol de expansión mínima (MST) completo."
-                : "AVISO: El grafo es desconexo (" + componentes
-                        + " componentes). Se construyó un bosque de expansión mínima.";
+    /** Ordenamiento por mezcla. El intervalo incluye el inicio y excluye el fin. */
+    private static void ordenar(Arista[] aristas, Arista[] auxiliar, int inicio, int fin) {
+        if (fin - inicio < 2) return;
+        int medio = inicio + (fin - inicio) / 2;
+        ordenar(aristas, auxiliar, inicio, medio);
+        ordenar(aristas, auxiliar, medio, fin);
 
-        pasos.add(new PasoAlgoritmo(pasoNum, "FIN", null, costoTotal, mensaje));
-
-        return new ResultadoMST("Kruskal", seleccionadas, costoTotal, conexo, componentes, mensaje, pasos);
+        // En un empate se conserva el orden de las aristas del grafo.
+        int izquierda = inicio;
+        int derecha = medio;
+        for (int i = inicio; i < fin; i++) {
+            if (derecha == fin || (izquierda < medio
+                    && aristas[izquierda].getCostoDistancia() <= aristas[derecha].getCostoDistancia())) {
+                auxiliar[i] = aristas[izquierda++];
+            } else {
+                auxiliar[i] = aristas[derecha++];
+            }
+        }
+        for (int i = inicio; i < fin; i++) {
+            aristas[i] = auxiliar[i];
+        }
     }
 }

@@ -3,7 +3,6 @@ package persona4.controlador;
 import java.io.File;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -28,6 +27,7 @@ import persona4.servicio.ServicioAlgoritmos;
 import persona4.servicio.ServicioCarga;
 import persona4.vista.LienzoGrafo;
 import persona4.vista.PanelResultados;
+import persona4.vista.ResaltadoGrafo;
 import persona4.vista.TablasAdyacencia;
 
 public final class ControladorPrincipal {
@@ -46,11 +46,18 @@ public final class ControladorPrincipal {
     @FXML private TableView<Integer> matriz;
     @FXML private TableView<String> lista;
     @FXML private TableView<List<String>> historial;
+    @FXML private Tab tabPasos;
+    @FXML private VBox panelPasos;
+    @FXML private Button pasoAnterior, pasoSiguiente, reproducir, pausar, reiniciarPasos, verResultado;
+    @FXML private Slider velocidad;
+    @FXML private Label contadorPasos, ritmo;
 
     private final EstadoInterfaz estado = new EstadoInterfaz();
     private final ServicioCarga lector = new ServicioCarga();
     private final ServicioAlgoritmos algoritmos = new ServicioAlgoritmos();
     private TablasAdyacencia tablas;
+    private ReproductorPasos reproductor;
+    private ResaltadoGrafo resaltado;
     private Path nodos, aristas;
     private boolean ocupado;
     private boolean seleccionPendiente;
@@ -58,6 +65,14 @@ public final class ControladorPrincipal {
     @FXML
     private void initialize() {
         tablas = new TablasAdyacencia(matriz, lista, historial);
+        resaltado = new ResaltadoGrafo(lienzo);
+        reproductor = new ReproductorPasos(historial, pasoAnterior, pasoSiguiente, reproducir,
+                pausar, reiniciarPasos, velocidad, contadorPasos, this::mostrarPaso);
+        ritmo.textProperty().bind(velocidad.valueProperty().asString("%.1f×"));
+        verResultado.disableProperty().bind(historial.getSelectionModel().selectedIndexProperty().lessThan(0));
+        tabPasos.selectedProperty().addListener((o, antes, visible) -> {
+            if (!visible && estado.resultado() != null) verResultado();
+        });
         prepararVista();
         algoritmo.getItems().setAll(Algoritmo.values());
         algoritmo.setCellFactory(c -> celdaAlgoritmo());
@@ -145,7 +160,7 @@ public final class ControladorPrincipal {
     }
 
     private void rotular(Button boton, Path ruta, String tipo) {
-        boton.setText(ruta == null ? "Elegir " + tipo + ".csv" : ruta.getFileName().toString());
+        boton.setText(ruta == null ? "Elegir CSV" : ruta.getFileName().toString());
         boton.setTooltip(new Tooltip("Seleccionar archivo de " + tipo + (ruta == null ? "" : "\n" + ruta)));
     }
 
@@ -183,9 +198,9 @@ public final class ControladorPrincipal {
     @FXML private void ejecutar() {
         Algoritmo a = algoritmo.getValue();
         Grafo grafo = estado.grafo();
-        String inicio = origen.getValue();
-        String fin = destino.getValue();
-        resultados.mensaje("Ejecutando " + a, "El recorrido se procesa en segundo plano.");
+        String inicio = a == Algoritmo.KRUSKAL ? null : origen.getValue();
+        String fin = a == Algoritmo.BFS ? destino.getValue() : null;
+        resultados.mensaje("Ejecutando " + a, "El algoritmo se procesa en segundo plano.");
         enSegundoPlano(() -> algoritmos.ejecutar(a, grafo, inicio, fin), this::mostrarResultado);
     }
 
@@ -193,20 +208,24 @@ public final class ControladorPrincipal {
         estado.mostrar(r);
         resultados.mostrar(r, estado.grafo());
         tablas.mostrarHistorial(r);
+        reproductor.preparar();
         PanelResultados.mostrarMetricas(metricas, r);
-        if (r.algoritmo() == Algoritmo.BFS) {
-            // Se resalta solo la ruta que reconstruyó la Persona 2, no todo el árbol de padres.
-            Map<String, String> ruta = new HashMap<>();
-            for (String id : r.ruta()) ruta.put(id, r.padres().get(id));
-            lienzo.resaltar(r.origen(), r.destino(), ruta, Set.copyOf(r.ruta()), Color.web("#22C55E"));
-        } else if (r.algoritmo() == Algoritmo.DFS) {
-            lienzo.resaltar(r.origen(), null, r.padres(), Set.copyOf(r.visitas()), Color.web("#F59E0B"));
-        }
+        resaltado.resultado(r);
+    }
+
+    private void mostrarPaso(int indice) {
+        if (estado.resultado() != null) resaltado.paso(estado.resultado(), indice);
+    }
+
+    @FXML private void verResultado() {
+        reproductor.preparar();
+        if (estado.resultado() != null) resaltado.resultado(estado.resultado());
     }
 
     @FXML private void limpiar() {
         estado.limpiarResultados();
         tablas.mostrarHistorial(null);
+        reproductor.preparar();
         PanelResultados.mostrarMetricas(metricas, null);
         Algoritmo a = algoritmo.getValue();
         boolean disponible = algoritmos.disponible(a);
@@ -215,18 +234,26 @@ public final class ControladorPrincipal {
         avisoAlgoritmo.setVisible(!disponible);
         avisoAlgoritmo.setText(a == Algoritmo.BFS || a == Algoritmo.DFS
                 ? "Faltan los recorridos. Usa iniciar.ps1 con la revisión del equipo."
-                : "Pendiente de la implementación de la Persona 3.");
+                : "Algoritmo pendiente de integración");
         if (!disponible) {
             resultados.mensaje("Sin implementación", avisoAlgoritmo.getText());
         } else if (estado.grafo() == null || estado.grafo().getNodos().isEmpty()) {
             resultados.mensaje("Sin datos", "Carga una red con al menos un nodo para comenzar.");
         } else {
-            resultados.mensaje("Listo para ejecutar", a == Algoritmo.BFS
-                    ? "Elige origen y destino para encontrar la ruta con menos saltos."
-                    : "Elige el origen para explorar la red en profundidad.");
+            resultados.mensaje("Listo para ejecutar", switch (a) {
+                case BFS -> "Elige origen y destino para encontrar la ruta con menos saltos.";
+                case DFS -> "Elige el origen para explorar la red en profundidad.";
+                case KRUSKAL -> "Se usarán las conexiones activas como enlaces no dirigidos.";
+                case PRIM -> "Elige el nodo inicial para explorar la red no dirigida.";
+            });
         }
-        lienzo.resaltar(disponible ? origen.getValue() : null, disponible && a == Algoritmo.BFS
-                ? destino.getValue() : null, Map.of(), Set.of(), null);
+        if (disponible && (a == Algoritmo.KRUSKAL || a == Algoritmo.PRIM)) {
+            lienzo.resaltarBosque(List.of(), null);
+            if (a == Algoritmo.PRIM) lienzo.marcarActual(origen.getValue());
+        } else {
+            lienzo.resaltar(disponible ? origen.getValue() : null, disponible && a == Algoritmo.BFS
+                    ? destino.getValue() : null, Map.of(), Set.of(), null);
+        }
         actualizarControles();
     }
 
@@ -244,11 +271,13 @@ public final class ControladorPrincipal {
                 || (a == Algoritmo.BFS && destino.getValue() == null));
         botonLimpiar.setDisable(ocupado || estado.resultado() == null);
         botonReiniciar.setDisable(vacio);
+        panelPasos.setDisable(ocupado);
         progreso.setVisible(ocupado);
     }
 
     /** Las operaciones lentas se ejecutan en un hilo temporal. Solo JavaFX modifica la escena. */
     private <T> void enSegundoPlano(Callable<T> operacion, Consumer<T> mostrar) {
+        reproductor.pausar();
         ocupado = true;
         actualizarControles();
         Task<T> tarea = new Task<>() {

@@ -12,6 +12,7 @@
         <fuentes.equipo>${project.basedir}/../OptimizadorLogisticoEDAII/src</fuentes.equipo>
         <variante>base</variante>
         <opcional>${project.basedir}/target/sin-recorridos</opcional>
+        <expansion>${project.basedir}/target/sin-expansion</expansion>
     </properties>
     <dependencies>
         <dependency>
@@ -50,6 +51,7 @@
                                 <root>${project.basedir}/src/main/java</root>
                                 <root>${fuentes.equipo}</root>
                                 <root>${opcional}/java</root>
+                                <root>${expansion}/java</root>
                             </compileSourceRoots>
                             <includes>
                                 <include>persona4/**/*.java</include>
@@ -66,6 +68,7 @@
                             <compileSourceRoots>
                                 <root>${project.basedir}/src/test/java</root>
                                 <root>${opcional}/test</root>
+                                <root>${expansion}/test</root>
                             </compileSourceRoots>
                         </configuration>
                     </execution>
@@ -98,15 +101,25 @@
         </plugins>
     </build>
     <profiles>
-        <!-- Cuando el equipo incorpore los recorridos se usarán sus fuentes locales. -->
+        <!-- Los adaptadores se compilan únicamente con sus fuentes originales disponibles. -->
         <profile>
             <id>equipo</id>
             <activation>
                 <file><exists>../OptimizadorLogisticoEDAII/src/algorithms/RecorridoDFS.java</exists></file>
             </activation>
             <properties>
-                <variante>equipo</variante>
+                <variante>recorridos-locales</variante>
                 <opcional>${project.basedir}/src/recorridos</opcional>
+            </properties>
+        </profile>
+        <profile>
+            <id>expansion</id>
+            <activation>
+                <file><exists>../OptimizadorLogisticoEDAII/src/algorithms/ResultadoMST.java</exists></file>
+            </activation>
+            <properties>
+                <variante>equipo</variante>
+                <expansion>${project.basedir}/src/expansion</expansion>
             </properties>
         </profile>
         <!-- El lanzador prepara un ZIP de solo las cinco fuentes auditadas. javac lo lee directamente. -->

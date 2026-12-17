@@ -20,10 +20,10 @@
             <Region HBox.hgrow="ALWAYS"/>
             <ProgressIndicator fx:id="progreso" prefWidth="21" prefHeight="21" visible="false" managed="false"/>
             <Button fx:id="archivoNodos" onAction="#seleccionarNodos" styleClass="archivo" accessibleText="Seleccionar CSV de nodos">
-                <graphic><Icono nombre="archivo"/></graphic>
+                <graphic><Label text="Nodos" styleClass="tipo-csv" mouseTransparent="true"/></graphic>
             </Button>
             <Button fx:id="archivoAristas" onAction="#seleccionarAristas" styleClass="archivo" accessibleText="Seleccionar CSV de aristas">
-                <graphic><Icono nombre="archivo"/></graphic>
+                <graphic><Label text="Aristas" styleClass="tipo-csv" mouseTransparent="true"/></graphic>
             </Button>
             <Button fx:id="botonCargar" text="Cargar datos" styleClass="principal" onAction="#cargar">
                 <graphic><Icono nombre="cargar"/></graphic>
@@ -87,7 +87,7 @@
                     <FlowPane alignment="CENTER" hgap="15" vgap="5" styleClass="leyenda">
                         <Label text="Origen"><graphic><Circle fill="#22C55E" radius="4"/></graphic></Label>
                         <Label text="Destino"><graphic><Circle fill="#EF4444" radius="4"/></graphic></Label>
-                        <Label text="Activa"><graphic><Line endX="15" stroke="#60A5FA" strokeWidth="2"/></graphic></Label>
+                        <Label text="Activa"><graphic><Line endX="15" stroke="#64748B" strokeWidth="2"/></graphic></Label>
                         <Label text="Inactiva"><graphic><Line endX="15" stroke="#94A3B8" strokeWidth="2" style="-fx-stroke-dash-array: 3 3;"/></graphic></Label>
                         <Label text="BFS"><graphic><Line endX="15" stroke="#22C55E" strokeWidth="2.5"/></graphic></Label>
                         <Label text="DFS"><graphic><Line endX="15" stroke="#F59E0B" strokeWidth="2.5"/></graphic></Label>
@@ -108,21 +108,38 @@
                     </ScrollPane>
                 </VBox>
             </HBox>
-            <TabPane fx:id="pestanas" tabClosingPolicy="UNAVAILABLE" minHeight="138" styleClass="panel">
+            <TabPane fx:id="pestanas" tabClosingPolicy="UNAVAILABLE" minHeight="164" styleClass="panel">
                 <Tab text="Matriz de adyacencia">
                     <graphic><Icono nombre="matriz"/></graphic>
                     <VBox>
                         <TableView fx:id="matriz" VBox.vgrow="ALWAYS" minHeight="49"/>
-                        <Label text="El 0 puede indicar que no hay conexión activa o que el costo es cero. Consulta la lista para distinguirlos." styleClass="pie"/>
+                        <Label text="Cada fila suma los pesos de salida y cada columna suma los pesos de entrada. Las conexiones inactivas quedan fuera de la suma." styleClass="pie" wrapText="true"/>
                     </VBox>
                 </Tab>
                 <Tab text="Lista de adyacencia">
                     <graphic><Icono nombre="lista"/></graphic>
                     <TableView fx:id="lista"/>
                 </Tab>
-                <Tab text="Ejecución paso a paso">
+                <Tab text="Ejecución paso a paso" fx:id="tabPasos">
                     <graphic><Icono nombre="pasos"/></graphic>
-                    <TableView fx:id="historial"/>
+                    <VBox fx:id="panelPasos">
+                        <HBox styleClass="reproduccion" alignment="CENTER_LEFT" spacing="7">
+                            <Label fx:id="contadorPasos" styleClass="campo" minWidth="99"/>
+                            <Button fx:id="pasoAnterior" text="Anterior"/>
+                            <Button fx:id="pasoSiguiente" text="Siguiente"/>
+                            <Button fx:id="reproducir" text="Reproducir" styleClass="principal"/>
+                            <Button fx:id="pausar" text="Pausar"/>
+                            <Button fx:id="reiniciarPasos" text="Reiniciar"/>
+                            <Button fx:id="verResultado" text="Ver resultado" onAction="#verResultado"/>
+                            <Region HBox.hgrow="ALWAYS"/>
+                            <Label text="Velocidad" styleClass="secundario"/>
+                            <Slider fx:id="velocidad" minWidth="65" prefWidth="110" min="0.5" max="3" value="1"
+                                    majorTickUnit="0.5" minorTickCount="0" blockIncrement="0.5" snapToTicks="true"
+                                    accessibleText="Velocidad de reproducción"/>
+                            <Label fx:id="ritmo" styleClass="campo" minWidth="38"/>
+                        </HBox>
+                        <TableView fx:id="historial" minHeight="55" VBox.vgrow="ALWAYS"/>
+                    </VBox>
                 </Tab>
                 <Tab text="Métricas de rendimiento">
                     <graphic><Icono nombre="metricas"/></graphic>

@@ -25,7 +25,7 @@ try {
     $revision = '6c1fa6e73b84e4dcef968acb0a74890977061bcb'
     $algoritmos = '..\OptimizadorLogisticoEDAII\src\algorithms'
     if ($SoloBase) {
-        $opciones += '-P!equipo'
+        $opciones += '-P!equipo,!expansion'
     } elseif (Test-Path -LiteralPath "$algoritmos\RecorridoDFS.java") {
         Write-Host 'Recorridos del proyecto local.'
     } else {

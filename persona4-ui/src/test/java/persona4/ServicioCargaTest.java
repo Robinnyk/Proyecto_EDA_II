@@ -43,7 +43,10 @@ class ServicioCargaTest {
     void rechazaEncabezadosIntercambiadosAntesDeCargar() {
         Path nodos = DATOS.resolve("nodos.csv");
         Path aristas = DATOS.resolve("aristas.csv");
-        assertThrows(IllegalArgumentException.class, () -> servicio.cargar(aristas, nodos));
-        assertThrows(IllegalArgumentException.class, () -> servicio.cargar(nodos, DATOS.resolve("nodos_borde.csv")));
+        var primero = assertThrows(IllegalArgumentException.class, () -> servicio.cargar(aristas, nodos));
+        assertTrue(primero.getMessage().contains("«Aristas»"));
+        var segundo = assertThrows(IllegalArgumentException.class,
+                () -> servicio.cargar(nodos, DATOS.resolve("nodos_borde.csv")));
+        assertTrue(segundo.getMessage().contains("«Nodos»"));
     }
 }

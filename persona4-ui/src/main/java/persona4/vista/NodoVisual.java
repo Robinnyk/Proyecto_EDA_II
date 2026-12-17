@@ -15,13 +15,14 @@ import model.Nodo;
 /** El centro de este grupo es la posición del nodo. El modelo no guarda coordenadas. */
 final class NodoVisual extends Group {
     static final double RADIO = 26;
-    private static final Color BASE = Color.web("#60A5FA");
+    private static final Color BASE = Color.web("#3B82F6");
     private static final Color ORIGEN = Color.web("#22C55E");
     private static final Color DESTINO = Color.web("#EF4444");
     private static final Color FONDO = Color.web("#0F172A");
 
     private final Circle aro = new Circle(RADIO + 5);
     private final Circle disco = new Circle(RADIO);
+    private final Circle actual = new Circle(RADIO + 10, Color.TRANSPARENT);
     private boolean marcado;
 
     NodoVisual(Nodo nodo) {
@@ -34,7 +35,10 @@ final class NodoVisual extends Group {
         if (ancho > 43) {
             codigo.setScaleX(43 / ancho);
         }
-        getChildren().addAll(aro, disco, codigo);
+        actual.setMouseTransparent(true);
+        actual.setStroke(Color.web("#F8FAFC"));
+        actual.setStrokeWidth(2);
+        getChildren().addAll(aro, disco, codigo, actual);
         destacar(false, false, null);
         setCursor(Cursor.OPEN_HAND);
         setOnMouseEntered(e -> aro.setVisible(true));
@@ -47,6 +51,7 @@ final class NodoVisual extends Group {
     }
 
     void destacar(boolean origen, boolean destino, Color recorrido) {
+        marcarActual(false);
         Color color = recorrido == null ? BASE : recorrido;
         if (origen || destino) {
             color = origen ? ORIGEN : DESTINO;
@@ -60,5 +65,9 @@ final class NodoVisual extends Group {
         aro.setStroke(origen && destino ? DESTINO : color.deriveColor(0, 1, 1, 0.45));
         aro.setStrokeWidth(origen && destino ? 2.6 : 1.2);
         aro.setVisible(marcado || isHover());
+    }
+
+    void marcarActual(boolean visible) {
+        actual.setVisible(visible);
     }
 }

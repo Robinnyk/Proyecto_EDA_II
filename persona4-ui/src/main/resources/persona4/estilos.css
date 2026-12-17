@@ -107,7 +107,15 @@
 .button:focused, .combo-box:focused { -fx-border-color: #60A5FA; }
 .button:armed { -fx-background-color: #162238; }
 .button:disabled, .combo-box:disabled { -fx-opacity: 0.49; -fx-cursor: default; }
-.button.archivo { -fx-font-weight: normal; -fx-max-width: 185; }
+.button.archivo { -fx-font-weight: normal; -fx-max-width: 215; -fx-padding: 0 11 0 7; }
+.tipo-csv { -fx-text-fill: #BFDBFE; -fx-background-color: #1A2A42; -fx-background-radius: 5;
+    -fx-font-size: 12px; -fx-font-weight: bold; -fx-padding: 3 7; }
+.reproduccion { -fx-padding: 7 12; -fx-background-color: #18253A; }
+.reproduccion .button { -fx-pref-height: 30; -fx-min-height: 30; -fx-font-size: 12px; -fx-padding: 0 10; }
+.reproduccion .slider .track { -fx-background-color: #475569; -fx-pref-height: 4; }
+.reproduccion .slider .thumb { -fx-background-color: #93C5FD; -fx-cursor: hand; }
+#contadorPasos { -fx-text-fill: #93C5FD; }
+.costo-bosque { -fx-text-fill: #C084FC; -fx-font-size: 22px; -fx-font-weight: bold; }
 .button.principal { -fx-background-color: #2563EB; -fx-border-color: #3978FC; }
 .button.principal:hover { -fx-background-color: #3475FC; }
 .button.principal:armed { -fx-background-color: #1D4ED8; }
@@ -178,8 +186,28 @@
 .table-cell.id-fila { -fx-font-weight: bold; -fx-text-fill: #F8FAFC; }
 .table-cell.cero { -fx-text-fill: #94A3B8; }
 .table-cell.costo { -fx-text-fill: #93C5FD; -fx-font-weight: bold; }
+#historial .column-header.cola-bfs .label, #historial .table-cell.cola-bfs {
+    -fx-text-fill: #4ADE80;
+    -fx-font-weight: bold;
+}
+#historial .column-header.pila-dfs .label, #historial .table-cell.pila-dfs {
+    -fx-text-fill: #FBBF24;
+    -fx-font-weight: bold;
+}
+#historial .table-cell.pila-dfs { -fx-text-overrun: leading-ellipsis; }
+#matriz { -fx-fixed-cell-size: 26; }
+.table-view .column-header.suma-pesos .label {
+    -fx-text-fill: #5EEAD4;
+    -fx-font-weight: bold;
+}
+.table-cell.suma-pesos:filled, #matriz .table-cell.fila-entradas {
+    -fx-text-fill: #5EEAD4;
+    -fx-background-color: #143643;
+    -fx-font-weight: bold;
+}
+#matriz .table-cell.suma-pesos.fila-entradas { -fx-background-color: transparent; }
 .table-view .placeholder .label { -fx-text-fill: #94A3B8; }
-.pie { -fx-padding: 6 15 2 15; -fx-font-size: 11.5px; }
+.pie { -fx-padding: 5 12 2 12; -fx-font-size: 11.5px; }
 .scroll-bar, .scroll-bar .track, .scroll-bar .track-background, .table-view .corner { -fx-background-color: transparent; }
 .scroll-bar .thumb { -fx-background-color: #475569; -fx-background-radius: 5; }
 .scroll-bar .thumb:hover { -fx-background-color: #64748B; }

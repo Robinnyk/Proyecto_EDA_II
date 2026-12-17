@@ -90,6 +90,11 @@ public class Grafo {
         return Collections.unmodifiableList(ordenIds);
     }
 
+    /** Posición de un nodo en el orden del grafo, o -1 si el ID no existe. */
+    public int getIndice(String id) {
+        return indicePorId.getOrDefault(id, -1);
+    }
+
     public double[][] getMatrizAdyacencia() {
         return matrizAdyacencia;
     }
